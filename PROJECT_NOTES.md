@@ -16,3 +16,4 @@ Build — JDK 17 ও Android platform 34/build-tools 35 দিয়ে gradlew.
 
 পরবর্তী PipraPay কাজ শেষে প্রাসঙ্গিক পরীক্ষা করে কোড commit ও GitHub-এ push করতে ব্যবহারকারীর স্থায়ী অনুমতি আছে। PROJECT_NOTES.md আলাদা commit হবে। Secret/config ও build cache stage করা যাবে না।
 
+১ ডিসেম্বর ২০২৬ — billing.fridaydizital.com-এ ১৪টি backend PHP ফাইল প্রকাশ হয়েছে। মূল live path /home/fridaydizital.com/billing.fridaydizital.com। পূর্বের ফাইল backup /root/piprapay-backups/20261201-autoapprove/backend-before.tar.gz। পূর্বের source baseline মিলেছে, php -n -l-এ ১৪ ফাইল পাস, তিনটি মূল ফাইলের SHA256 লোকালের সঙ্গে মিলেছে, homepage HTTP 200। Default CLI php lint-এ signal 11 হয়েছে, -n lint সফল। Live DB-তে device, personal gateway ও webhook record শূন্য। বাস্তব auto approval চালাতে paired device এবং gateway/SIM mapping দরকার। Live payment চালানো হয়নি।
