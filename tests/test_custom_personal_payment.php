@@ -91,8 +91,8 @@ function create_test_sms(PDO $pdo, string $prefix, string $senderKey, string $pa
         VALUES (:did, :brand_id, 'Test Device', 'Test', 'used', :created_date, :updated_date)");
     $stmt->execute([':did' => $deviceId, ':brand_id' => $brandId, ':created_date' => $now, ':updated_date' => $now]);
 
-    $stmt = $pdo->prepare("INSERT INTO `{$prefix}sms_data` (`source`, `device_id`, `sender_key`, `number`, `amount`, `trx_id`, `type`, `status`, `message`, `reason`, `created_date`, `updated_date`)
-        VALUES ('app', :did, :sender_key, :number, :amount, :trx_id, 'Personal', :status, 'Test SMS message', '--', :created_date, :updated_date)");
+    $stmt = $pdo->prepare("INSERT INTO `{$prefix}sms_data` (`source`, `simslot`, `currency`, `device_id`, `sender_key`, `number`, `amount`, `trx_id`, `type`, `status`, `message`, `reason`, `created_date`, `updated_date`)
+        VALUES ('app', '1', 'BDT', :did, :sender_key, :number, :amount, :trx_id, 'Personal', :status, 'Test SMS message', '--', :created_date, :updated_date)");
     $stmt->execute([':did' => $deviceId, ':sender_key' => $senderKey, ':number' => $payerNumber, ':amount' => $amount, ':trx_id' => $trxId, ':status' => $status, ':created_date' => $now, ':updated_date' => $now]);
     return (int)$pdo->lastInsertId();
 }
@@ -132,6 +132,12 @@ create_test_brand($pdo, $db_prefix_str, 'test-brand-1');
 create_test_gateway($pdo, $db_prefix_str, 'test-gw-1', 'test-brand-1', 'bkash-personal', 'BDT');
 create_test_gateway($pdo, $db_prefix_str, 'test-gw-2', 'test-brand-1', 'nagad-personal', 'BDT');
 
+$pdo->exec("DELETE FROM {$db_prefix_str}gateways_parameter WHERE gateway_id IN ('test-gw-1','test-gw-2')");
+foreach (['test-gw-1','test-gw-2'] as $gateway) {
+    foreach (['sms_device_id'=>'test-device-1','sms_sim_slot'=>'1'] as $name=>$value) {
+        insertData($db_prefix_str.'gateways_parameter', ['brand_id','gateway_id','option_name','value','created_date','updated_date'], ['test-brand-1',$gateway,$name,$value,date('Y-m-d H:i:s'),date('Y-m-d H:i:s')]);
+    }
+}
 echo "Test environment ready.\n\n";
 
 // ========================================================
@@ -327,6 +333,7 @@ if (file_exists($defaultGatewayPath)) {
 $resultNonExist = pp_get_personal_payment_session_status('NONEXISTENT-TX-REF');
 test_assert($resultNonExist['payment_status'] === 'not_found', 'T13b: Non-existent tx returns not_found', 'Got: ' . ($resultNonExist['payment_status'] ?? 'NULL'));
 
+require __DIR__ . '/auto_approval_scenarios.php';
 // ---- Cleanup ----
 echo "\n--- Cleanup ---\n";
 $pdo->exec("DELETE FROM `{$db_prefix_str}personal_payment_sessions` WHERE `transaction_ref` LIKE 'TEST-%'");
@@ -349,3 +356,4 @@ if (!empty($failedTests)) {
 echo "=====================================================\n";
 
 exit(empty($failedTests) ? 0 : 1);
+

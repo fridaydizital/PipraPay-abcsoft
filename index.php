@@ -1670,35 +1670,9 @@ $params = [ ':sender_key' => $row['sender_key'], ':type' => $row['sender_type'],
                                 //webhook pending
                                 //webhook pending
                                 $limit = get_env('geneal-application-settings-webhook_attempts_limit');
-                                $limit = ($limit === '' || $limit === '--') ? 1 : (int)$limit;
+                                $limit = ($limit === '' || $limit === '--') ? 10 : (int)$limit;
 
-                                $response = json_decode(getData($db_prefix.'webhook_log','WHERE status="pending" AND attempts < '.$limit.' ORDER BY id ASC LIMIT 15'),true);
-
-                                $jobs = [];
-
-                                foreach ($response['response'] as $row) {
-                                    updateData($db_prefix.'webhook_log',['attempts', 'updated_date'],[$row['attempts'] + 1, getCurrentDatetime('Y-m-d H:i:s')],"id = '".$row['id']."'");
-
-                                    $jobs[] = [
-                                        'id'      => $row['id'],
-                                        'url'     => $row['url'],
-                                        'payload' => json_decode($row['payload'], true),
-                                        'attempts'=> $row['attempts'] + 1
-                                    ];
-                                }
-
-                                $results = sendIPNMulti($jobs);
-
-                                foreach ($jobs as $job) {
-                                    $code = $results[$job['id']] ?? 0;
-                                    $status = ($code === 200) ? 'completed' : 'pending';
-
-                                    if ($job['attempts'] >= $limit && $code !== 200) {
-                                        $status = 'canceled';
-                                    }
-
-                                    updateData($db_prefix.'webhook_log',['status', 'http_code', 'updated_date'],[$status, $code, getCurrentDatetime('Y-m-d H:i:s')],"id = '".$job['id']."'");
-                                }
+                                pp_deliver_pending_webhooks($limit);
                                 //webhook pending
                                 //webhook pending
                                 unlink($lockFile);

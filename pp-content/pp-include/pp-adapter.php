@@ -9857,6 +9857,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                 $simslot = trim((string)escape_string($sms['simSlot'] ?? ''));
                                 $timestamp = trim((string)escape_string($sms['timestamp'] ?? ''));
 
+                                if (!ctype_digit($timestamp) || (int)$timestamp <= 0 || (int)$timestamp > time() + 60) { $results[] = ['id'=>$id, 'status'=>'retry']; continue; }
+                                if ($id === '') { $results[] = ['id'=>'', 'status'=>'retry']; continue; }
                                 if (!empty($id)) {
                                     $chkParams = [':device_id' => $device_id, ':client_message_id' => $id];
                                     $chkRes = json_decode(getData($db_prefix.'sms_data', 'WHERE device_id = :device_id AND client_message_id = :client_message_id', '* FROM', $chkParams), true);
@@ -9887,8 +9889,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                     $reason = 'Invalid or unknown message. Code 101';
 
                                     $columns = ['source', 'device_id', 'client_message_id', 'sender', 'simslot', 'status', 'message', 'reason', 'created_date', 'updated_date'];
-                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-                                    insertData($db_prefix.'sms_data', $columns, $values);
+                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, gmdate('Y-m-d H:i:s', (int)$timestamp), getCurrentDatetime('Y-m-d H:i:s')];
+                                    if (!insertData($db_prefix.'sms_data', $columns, $values)) { throw new RuntimeException('SMS persistence failed; retry'); }
 
                                     $results[] = ['id' => $id, 'status' => 'error', 'reason' => $reason];
                                     continue;
@@ -9905,8 +9907,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                     $reason = 'Invalid or unknown message. Code 102';
 
                                     $columns = ['source', 'device_id', 'client_message_id', 'sender', 'simslot', 'status', 'message', 'reason', 'created_date', 'updated_date'];
-                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-                                    insertData($db_prefix.'sms_data', $columns, $values);
+                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, gmdate('Y-m-d H:i:s', (int)$timestamp), getCurrentDatetime('Y-m-d H:i:s')];
+                                    if (!insertData($db_prefix.'sms_data', $columns, $values)) { throw new RuntimeException('SMS persistence failed; retry'); }
 
                                     $results[] = ['id' => $id, 'status' => 'error', 'reason' => $reason];
                                     continue;
@@ -9920,8 +9922,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                     $reason = 'Duplicate transaction ID';
 
                                     $columns = ['source', 'device_id', 'client_message_id', 'sender', 'simslot', 'status', 'message', 'reason', 'created_date', 'updated_date'];
-                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-                                    insertData($db_prefix.'sms_data', $columns, $values);
+                                    $values = ['app', $device_id, $id, $sender, $simslot, $status, $message, $reason, gmdate('Y-m-d H:i:s', (int)$timestamp), getCurrentDatetime('Y-m-d H:i:s')];
+                                    if (!insertData($db_prefix.'sms_data', $columns, $values)) { throw new RuntimeException('SMS persistence failed; retry'); }
 
                                     $results[] = ['id' => $id, 'status' => 'duplicate'];
                                     continue;
@@ -9932,8 +9934,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                     $reason = '--';
 
                                     $columns = ['source', 'device_id', 'client_message_id', 'sender', 'sender_key', 'simslot', 'number', 'amount', 'currency', 'trx_id', 'balance', 'type', 'status', 'message', 'reason', 'created_date', 'updated_date'];
-                                    $values = ['app', $device_id, $id, $sender, $sender_key, $simslot, $phone_number, money_sanitize($amount), $currency, $transaction_id, money_sanitize($balance), $type, $status, $message, $reason, getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-                                    insertData($db_prefix.'sms_data', $columns, $values);
+                                    $values = ['app', $device_id, $id, $sender, $sender_key, $simslot, $phone_number, money_sanitize($amount), $currency, $transaction_id, money_sanitize($balance), $type, $status, $message, $reason, gmdate('Y-m-d H:i:s', (int)$timestamp), getCurrentDatetime('Y-m-d H:i:s')];
+                                    if (!insertData($db_prefix.'sms_data', $columns, $values)) { throw new RuntimeException('SMS persistence failed; retry'); }
 
                                     $smsId = null;
                                     $smsChk = json_decode(getData($db_prefix.'sms_data', 'WHERE sender_key = :sender_key AND trx_id = :trx_id ORDER BY id DESC LIMIT 1', 'id FROM', [':sender_key' => $sender_key, ':trx_id' => $transaction_id]), true);
@@ -9985,8 +9987,8 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                     }
 
                                     $columns = ['source', 'device_id', 'client_message_id', 'sender', 'sender_key', 'simslot', 'number', 'amount', 'currency', 'trx_id', 'balance', 'type', 'status', 'message', 'reason', 'created_date', 'updated_date'];
-                                    $values = ['app', $device_id, $id, $sender, $sender_key, $simslot, $phone_number, money_sanitize($amount), $currency, $transaction_id, money_sanitize($balance), $type, $status, $message, $reason, getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-                                    insertData($db_prefix.'sms_data', $columns, $values);
+                                    $values = ['app', $device_id, $id, $sender, $sender_key, $simslot, $phone_number, money_sanitize($amount), $currency, $transaction_id, money_sanitize($balance), $type, $status, $message, $reason, gmdate('Y-m-d H:i:s', (int)$timestamp), getCurrentDatetime('Y-m-d H:i:s')];
+                                    if (!insertData($db_prefix.'sms_data', $columns, $values)) { throw new RuntimeException('SMS persistence failed; retry'); }
 
                                     $smsId = null;
                                     $smsChk = json_decode(getData($db_prefix.'sms_data', 'WHERE sender_key = :sender_key AND trx_id = :trx_id ORDER BY id DESC LIMIT 1', 'id FROM', [':sender_key' => $sender_key, ':trx_id' => $transaction_id]), true);

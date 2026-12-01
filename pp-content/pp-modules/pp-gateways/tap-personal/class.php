@@ -25,6 +25,11 @@
             ];
         }
 
+        public function fields() {
+            return [['name'=>'sms_device_id', 'label'=>'SMS receiving device ID', 'type'=>'text'],
+                ['name'=>'sms_sim_slot', 'label'=>'Receiving SIM slot (1 or 2)', 'type'=>'text'],];
+        }
+
         public function supported_languages()
         {
             return [

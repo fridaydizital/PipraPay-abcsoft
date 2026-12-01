@@ -906,6 +906,7 @@
     }
 
     function connectDatabase() {
+        if (isset($GLOBALS["pp_approval_pdo"])) return $GLOBALS["pp_approval_pdo"];
         global $db_host, $db_port, $db_user, $db_pass, $db_name;
         $db_port = $db_port ?? 3306; // fallback
         $hostToUse = !empty($db_host) ? $db_host : '127.0.0.1';
@@ -1835,7 +1836,37 @@
         return $httpCode;
     }
 
+    function pp_deliver_pending_webhooks(int $limit = 10): array {
+        global $db_prefix;
+        $pdo = connectDatabase();
+        $name = hash('sha256', $db_prefix.'webhook-delivery');
+        $lock = $pdo->prepare('SELECT GET_LOCK(?, 0)');
+        $lock->execute([$name]);
+        if ((int)$lock->fetchColumn() !== 1) return [];
+        try {
+            $rows = $pdo->query("SELECT * FROM {$db_prefix}webhook_log WHERE status='pending' ORDER BY id LIMIT 15")->fetchAll();
+            $jobs = [];
+            foreach ($rows as $row) {
+                $jobs[] = ['id'=>$row['id'], 'url'=>$row['url'], 'payload'=>json_decode($row['payload'],true)];
+            }
+            $results = sendIPNMulti($jobs);
+            foreach ($rows as $row) {
+                $code = $results[$row['id']] ?? 0;
+                $attempts = (int)$row['attempts'] + 1;
+                $status = $code >= 200 && $code < 300 ? 'completed' : ($attempts >= max(1,$limit) ? 'canceled' : 'pending');
+                $stmt = $pdo->prepare("UPDATE {$db_prefix}webhook_log SET status=?, attempts=?, http_code=?, updated_date=? WHERE id=?");
+                $stmt->execute([$status,$attempts,$code,getCurrentDatetime('Y-m-d H:i:s'),$row['id']]);
+            }
+            return $results;
+        } finally {
+            $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$name]);
+        }
+    }
+
     function sendIPNMulti(array $jobs): array{
+        if (PHP_SAPI === 'cli' && defined('PIPRAPAY_TEST_ENVIRONMENT_ACTIVE') && PIPRAPAY_TEST_ENVIRONMENT_ACTIVE && isset($GLOBALS['pp_test_webhook_transport'])) {
+            return ($GLOBALS['pp_test_webhook_transport'])($jobs);
+        }
         $mh = curl_multi_init();
         $handles = [];
         $results = [];
@@ -3387,27 +3418,12 @@
 
                     $payload = json_encode($ipnData, JSON_UNESCAPED_UNICODE);
 
-                    $jobs = [[
-                        'id'      => rand(),
-                        'url'     => $response_transaction['response'][0]['webhook_url'],
-                        'payload' => json_decode($payload, true),
-                    ]];
-
-                    $results = sendIPNMulti($jobs);
-
-                    foreach ($jobs as $job) {
-                        $code = $results[$job['id']] ?? 0;
-                        $status = ($code === 200) ? 'completed' : 'pending';
-
-                        if($status == 'completed'){
-
-                        }else{
-                            $columns = ['ref', 'brand_id', 'payload', 'url', 'created_date', 'updated_date'];
-                            $values = [rand(), $response_brand['response'][0]['brand_id'], $payload, $response_transaction['response'][0]['webhook_url'], getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')];
-
-                            insertData($db_prefix.'webhook_log', $columns, $values);
-                        }
-                    }
+                    // Persist delivery before approval commits. The cron retries this row.
+                    $saved = insertData($db_prefix.'webhook_log',
+                        ['ref','brand_id','payload','url','created_date','updated_date'],
+                        [bin2hex(random_bytes(7)), $response_transaction['response'][0]['brand_id'], $payload,
+                         $response_transaction['response'][0]['webhook_url'], getCurrentDatetime('Y-m-d H:i:s'), getCurrentDatetime('Y-m-d H:i:s')]);
+                    if (!$saved) throw new RuntimeException('Unable to persist payment webhook');
                 }
 
                 if (!empty($all_transactions)) {
@@ -4494,7 +4510,46 @@
         }
     }
 
-    function pp_match_and_complete_personal_payment(string $senderKey, string $smsPayerNumberRaw, string $smsAmount, string $smsTrxId, ?int $smsId = null, ?string $brandId = null): array {
+    function pp_match_and_complete_personal_payment(string $senderKey, string $payer, string $amount, string $trx, ?int $smsId = null, ?string $brandId = null): array {
+        global $db_prefix;
+        ensurePersonalPaymentSessionsTable();
+        $pdo = connectDatabase();
+        $lockName = hash('sha256', 'sms-approval:'.strtolower($senderKey).':'.strtoupper($trx));
+        $guard = $pdo->prepare('SELECT GET_LOCK(?, 5)');
+        $guard->execute([$lockName]);
+        if ((int)$guard->fetchColumn() !== 1) return ['matched'=>false, 'code'=>'APPROVAL_RETRY'];
+        try {
+            $pdo->beginTransaction();
+            $GLOBALS['pp_approval_pdo'] = $pdo;
+            // Serialize consumption of the evidence before selecting waiting orders.
+            $lock = $pdo->prepare("SELECT * FROM {$db_prefix}sms_data WHERE id = ? FOR UPDATE");
+            $lock->execute([$smsId]);
+            $sms = $lock->fetch(PDO::FETCH_ASSOC);
+            if (!$sms || $sms['status'] !== 'approved') {
+                $pdo->rollBack();
+                return ['matched'=>false, 'code'=>$sms && $sms['status']==='used' ? 'SMS_ALREADY_USED' : 'SMS_NOT_APPROVED'];
+            }
+            $duplicate = $pdo->prepare("SELECT id FROM {$db_prefix}sms_data WHERE sender_key=? AND trx_id=? AND status='used' LIMIT 1");
+            $duplicate->execute([$senderKey,$trx]);
+            if ($duplicate->fetchColumn()) {
+                $pdo->rollBack();
+                return ['matched'=>false, 'code'=>'SMS_ALREADY_USED'];
+            }
+            $result = pp_match_and_complete_personal_payment_internal($senderKey, $payer, $amount, $trx, $smsId, $brandId);
+            if (!empty($result['matched'])) $pdo->commit();
+            else $pdo->rollBack();
+            return $result;
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('Personal approval rolled back: '.$e->getMessage());
+            return ['matched'=>false, 'code'=>'APPROVAL_RETRY'];
+        } finally {
+            unset($GLOBALS['pp_approval_pdo']);
+            $pdo->prepare('SELECT RELEASE_LOCK(?)')->execute([$lockName]);
+        }
+    }
+
+    function pp_match_and_complete_personal_payment_internal(string $senderKey, string $smsPayerNumberRaw, string $smsAmount, string $smsTrxId, ?int $smsId = null, ?string $brandId = null): array {
         global $db_prefix;
         ensurePersonalPaymentSessionsTable();
         $db_prefix_str = !empty($db_prefix) ? $db_prefix : 'pp_';
@@ -4553,6 +4608,7 @@
                 $params[':brand_id'] = $brandId;
             }
 
+            $sql .= " FOR UPDATE";
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
             $allSessions = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -4586,8 +4642,23 @@
                 return ['status' => 'none', 'code' => 'NO_WAITING_SESSION', 'result' => 'NO_WAITING_SESSION', 'matched' => false, 'reason' => 'No active waiting session found for this payer number.', 'sms_id' => $smsId];
             }
 
+            $evidence = $pdo->prepare("SELECT s.*, d.brand_id AS owner_brand, d.status AS device_status FROM {$db_prefix_str}sms_data s JOIN {$db_prefix_str}device d ON d.device_id=s.device_id WHERE s.id=?");
+            $evidence->execute([$smsId]);
+            $smsEvidence = $evidence->fetch(PDO::FETCH_ASSOC);
+            if (!$smsEvidence || empty($smsEvidence['owner_brand']) || $smsEvidence['owner_brand']==='--' || $smsEvidence['device_status']!=='used') {
+                return ['matched'=>false, 'code'=>'DEVICE_NOT_MAPPED'];
+            }
             $matchedSessions = [];
             foreach ($allSessions as $sess) {
+                $mapping = $pdo->prepare("SELECT option_name, value FROM {$db_prefix_str}gateways_parameter WHERE gateway_id=? AND brand_id=?");
+                $mapping->execute([$sess['gateway_id'], $sess['brand_id']]);
+                $options = $mapping->fetchAll(PDO::FETCH_KEY_PAIR);
+                if ($sess['brand_id'] !== $smsEvidence['owner_brand']
+                    || ($options['sms_device_id'] ?? '') !== $smsEvidence['device_id']
+                    || ($options['sms_sim_slot'] ?? '') !== (string)$smsEvidence['simslot']
+                    || !in_array((string)$smsEvidence['simslot'], ['1','2'], true)
+                    || $smsEvidence['currency'] !== 'BDT'
+                    || strtotime($smsEvidence['created_date']) < strtotime($sess['created_at']) - 600) continue;
                 $tolerance = !empty($sess['payment_tolerance']) && $sess['payment_tolerance'] !== '--' ? $sess['payment_tolerance'] : '0';
                 if (verifyPaymentTolerance((string)$sess['expected_amount'], (string)$smsAmountNormalized, (string)$tolerance)) {
                     $matchedSessions[] = $sess;
