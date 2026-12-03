@@ -1,0 +1,29 @@
+name: Deploy billing website
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'tests/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: billing-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PHP
+        run: find . -name '*.php' -not -path '*/vendor/*' -print0 | xargs -0 -n1 php -n -l > /tmp/php-lint.log
+      - name: Deploy verified main commit
+        env:
+          DEPLOY_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy ~/.ssh/known_hosts
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/deploy root@hk2server.fridaydizital.com "$GITHUB_SHA"
+          curl --fail --silent https://billing.fridaydizital.com/deployment-version.json | grep "$GITHUB_SHA"
