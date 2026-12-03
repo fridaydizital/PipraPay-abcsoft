@@ -18,7 +18,8 @@
         height: 66px;
     }
 .sms-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.sms-summary .card{padding:20px;border-radius:16px}.sms-summary strong{font-size:28px;display:block}.sms-message{min-width:260px;max-width:360px;white-space:normal;overflow-wrap:anywhere}.sms-message summary{cursor:pointer;line-height:1.6}.sms-message p{white-space:pre-wrap;margin-top:10px}.sms-status{display:inline-block;padding:6px 12px;border-radius:24px;border:1px solid currentColor;font-size:12px;font-weight:600}.sms-status-approved{color:#147c59}.sms-status-used{color:#6858db}.sms-status-error,.sms-status-awaiting-review{color:#a96912}@media(max-width:640px){.sms-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sms-summary .card{padding:14px}}[data-bs-theme="dark"] .sms-status-approved{color:#66dbb0}[data-bs-theme="dark"] .sms-status-used{color:#b8a8ff}[data-bs-theme="dark"] .sms-status-error,[data-bs-theme="dark"] .sms-status-awaiting-review{color:#ffd180}/* Allow the main flex item to shrink; keep wide records inside their own scroller. */
-.page-wrapper{min-width:0;max-width:100%}
+.page-wrapper{min-width:0;width:calc(100% - 30px);max-width:calc(100% - 30px)}
+@media(min-width:768px){.page-wrapper{width:calc(100% - 340px);max-width:calc(100% - 340px)}}
 .sms-log-page,.sms-log-page .container-xl,.sms-log-page .row,.sms-log-page .col-12,.sms-log-page .card{min-width:0}
 .sms-log-page .card{max-width:100%}
 .sms-log-page .table-responsive{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
