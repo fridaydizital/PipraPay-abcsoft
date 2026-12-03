@@ -36,7 +36,7 @@ for name in paths:
         lint=subprocess.run(['php','-n','-l'],input=after,stdout=subprocess.PIPE)
         if lint.returncode: raise SystemExit('PHP lint failed: '+name)
     files.append((target,current,after))
-backup=STATE/'backups'/str(int(time.time()))
+backup=STATE/'backups'/str(time.time())
 backup.mkdir(parents=True)
 for target,before,after in files:
     if before is not None:
