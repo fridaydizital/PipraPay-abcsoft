@@ -53,10 +53,9 @@ def put(target,data):
     os.chmod(tmp,0o644);os.replace(tmp,target)
 try:
     for target,before,after in files: put(target,after)
-    response=urllib.request.urlopen('https://billing.fridaydizital.com/',timeout=30)
-    if response.status!=200: raise RuntimeError('Health check failed')
+    subprocess.check_call(['curl','--fail','--silent','--show-error','--max-time','30','--resolve','billing.fridaydizital.com:443:127.0.0.1','https://billing.fridaydizital.com/'],stdout=subprocess.DEVNULL)
     put(ROOT/'deployment-version.json',json.dumps({'commit':head}).encode())
-    served=json.load(urllib.request.urlopen('https://billing.fridaydizital.com/deployment-version.json?t='+str(time.time()),timeout=30))
+    served=json.loads(subprocess.check_output(['curl','--fail','--silent','--show-error','--max-time','30','--resolve','billing.fridaydizital.com:443:127.0.0.1','https://billing.fridaydizital.com/deployment-version.json?t='+str(time.time())]))
     if served['commit']!=head: raise RuntimeError('Served version mismatch')
     (STATE/'deployed').write_text(head)
 except Exception:
