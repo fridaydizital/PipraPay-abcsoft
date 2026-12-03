@@ -17,15 +17,15 @@
     .table-responsive table tbody tr{
         height: 66px;
     }
-</style>
+.sms-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.sms-summary .card{padding:20px;border-radius:16px}.sms-summary strong{font-size:28px;display:block}.sms-message{min-width:260px;max-width:360px;white-space:normal;overflow-wrap:anywhere}.sms-message summary{cursor:pointer;line-height:1.6}.sms-message p{white-space:pre-wrap;margin-top:10px}.sms-status{display:inline-block;padding:6px 12px;border-radius:24px;border:1px solid currentColor;font-size:12px;font-weight:600}.sms-status-approved{color:#147c59}.sms-status-used{color:#6858db}.sms-status-error,.sms-status-awaiting-review{color:#a96912}@media(max-width:640px){.sms-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sms-summary .card{padding:14px}}[data-bs-theme="dark"] .sms-status-approved{color:#66dbb0}[data-bs-theme="dark"] .sms-status-used{color:#b8a8ff}[data-bs-theme="dark"] .sms-status-error,[data-bs-theme="dark"] .sms-status-awaiting-review{color:#ffd180}</style>
 
 <div class="page-header d-print-none" aria-label="Page header">
     <div class="container-xl">
         <div class="row g-2 align-items-center">
             <div class="col">
             <!-- Page pre-title -->
-                <div class="page-pretitle">SMS Datas</div>
-                <h2 class="page-title">SMS Datas</h2>
+                <div class="page-pretitle">SMS Log History</div>
+                <h2 class="page-title">SMS Log History</h2>
             </div>
 
             <div class="col-auto ms-auto d-print-none">
@@ -50,6 +50,7 @@
 </div>
 
 <div class="page-body">
+<div class="container-xl"><div class="sms-summary" aria-live="polite"><div class="card"><span class="text-secondary">Available</span><strong id="sms-count-approved">—</strong></div><div class="card"><span class="text-secondary">Used</span><strong id="sms-count-used">—</strong></div><div class="card"><span class="text-secondary">Awaiting review</span><strong id="sms-count-awaiting-review">—</strong></div><div class="card"><span class="text-secondary">Unparsed / Error</span><strong id="sms-count-error">—</strong></div></div><div class="alert alert-info">Available means the SMS is approved for verification. Used means the record has been consumed; it is not a separate payment confirmation. Open a message to read its full text.</div></div>
     <div class="container-xl">
         <div class="row row-deck row-cards">
             <div class="col-12 mb-2 d-flex justify-content-center">
@@ -63,7 +64,7 @@
                             </li>
                             <li class="nav-item">
                                 <button class="nav-link" data-type="approved">
-                                    Approved
+                                    Available
                                 </button>
                             </li>
                             <li class="nav-item">
@@ -76,7 +77,7 @@
                                     Used
                                 </button>
                             </li>
-                        </ul>
+                        <li class="nav-item"><button class="nav-link" data-type="error">Unparsed / Error</button></li></ul>
                     </div>
                 </div>
             </div>
@@ -157,7 +158,7 @@
                             <th>Mobile Number</th>
                             <th>Transaction ID</th>
                             <th>Amount</th>
-                            <th>Balance</th>
+                            <th>Message</th>
                             <th>Created Date</th>
                             <th>Status</th>
                             <th></th>
@@ -680,6 +681,7 @@
             dataType: 'json',
             success: function (res) {
                 let html = '';
+                Object.entries(res.summary || {}).forEach(([key,value]) => { const count=document.getElementById('sms-count-'+key); if(count) count.textContent=String(value); });
 
                 document.querySelectorAll('input[name="csrf_token"]').forEach(input => {
                     input.value = res.csrf_token;
@@ -719,9 +721,9 @@
                                 <td ${redirectEdit}>${escapeHtml(item.mobileNumber)}</td>
                                 <td ${redirectEdit}>${escapeHtml(item.transaction_id)}</td>
                                 <td ${redirectEdit}>${escapeHtml(item.amount)}</td>
-                                <td ${redirectEdit}>${escapeHtml(item.balance)}</td>
+                                <td class="sms-message"><details><summary>${escapeHtml((item.message || 'No message stored').slice(0,100))}</summary><p>${escapeHtml(item.message || 'No message stored')}</p><small>${escapeHtml(item.reason || '')}</small></details></td>
                                 <td ${redirectEdit}>${escapeHtml(item.created_date)}</td>
-                                <td ${redirectEdit}><span class="badge bg-${badge} me-1"></span> ${escapeHtml(item.status.charAt(0).toUpperCase() + item.status.slice(1))}</td>
+                                <td><span class="sms-status sms-status-${escapeHtml(item.status)}">${escapeHtml(({approved:"Available",used:"Used",error:"Unparsed / Error","awaiting-review":"Awaiting review"})[item.status] || item.status)}</span></td>
                                 <td class="text-end">
                                     <span class="dropdown" style="position: unset;">
                                         <button class="btn dropdown-toggle align-text-top" data-bs-boundary="viewport" data-bs-toggle="dropdown" aria-expanded="false">Actions</button>

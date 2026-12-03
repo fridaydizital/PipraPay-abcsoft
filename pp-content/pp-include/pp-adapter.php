@@ -6177,8 +6177,13 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                     $filter_start  = trim($_POST['filter_start'] ?? '');
                     $filter_end    = trim($_POST['filter_end'] ?? '');
 
-                    $where = ['device_id NOT IN (:dev_ex)', 'status NOT IN (:stat_ex)'];
-                    $params_sd = [':dev_ex' => '00', ':stat_ex' => 'error'];
+                    $where = ['device_id NOT IN (:dev_ex)'];
+                    $params_sd = [':dev_ex' => '00'];
+                    $summaryRows = json_decode(getData($db_prefix.'sms_data', 'WHERE device_id <> :excluded GROUP BY status', 'status, COUNT(*) AS total FROM', [':excluded' => '00']), true);
+                    $summary = ['approved' => 0, 'used' => 0, 'awaiting-review' => 0, 'error' => 0];
+                    foreach (($summaryRows['response'] ?? []) as $summaryRow) {
+                        if (array_key_exists($summaryRow['status'], $summary)) $summary[$summaryRow['status']] = (int)$summaryRow['total'];
+                    }
 
                     if ($tabType !== '' && $tabType !== 'all') {
                         $where[] = 'status = :tab_status';
@@ -6239,6 +6244,9 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                             $response[] = [
                                 "id"   => $row['id'],
                                 "device"   => $device_name,
+                                "message" => $row['message'] ?? '',
+                                "reason" => $row['reason'] ?? '',
+                                "simslot" => $row['simslot'] ?? '',
                                 "payment_method"   => $payment_method,
                                 "type"   => ($row['type'] === '--') ? '' : $row['type'],
                                 "mobileNumber"   => ($row['number'] === '--') ? '' : $row['number'],
@@ -6291,9 +6299,9 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
 
                         $datatableInfo = "Showing <strong>$start to $end</strong> of <strong>$total_records entries</strong>";
 
-                        echo json_encode(['status' => "true", 'response' => $response, 'datatableInfo' => $datatableInfo, 'pagination' => $pagination,'csrf_token' => $new_csrf_token]);
+                        echo json_encode(['status' => "true", 'response' => $response, 'summary' => $summary, 'datatableInfo' => $datatableInfo, 'pagination' => $pagination,'csrf_token' => $new_csrf_token]);
                     }else{
-                        echo json_encode(['status' => "false", 'title' => 'Nothing Here Yet', 'message' => 'No data is available at the moment.', 'csrf_token' => $new_csrf_token]);
+                        echo json_encode(['status' => "false", 'summary' => $summary, 'title' => 'Nothing Here Yet', 'message' => 'No data is available at the moment.', 'csrf_token' => $new_csrf_token]);
                         exit();
                     }
                 }else{
@@ -9718,13 +9726,15 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                 echo json_encode(['status' => "false", 'title' => 'Account Unavailable', 'message' => 'Your account could not be verified right now. Please try again shortly.']);
                             } else {
                                 $adminData = $responseAdmin['response'][0];
-                                $params_sd = [':source' => 'app', ':device_id' => $deviceRow['device_id'], ':status_ex' => 'awaiting-review'];
+                                $params_sd = [':source' => 'app', ':device_id' => $deviceRow['device_id'], ':status_ex' => 'deleted'];
                                 $response_result = json_decode(getData($db_prefix.'sms_data','WHERE source = :source AND device_id = :device_id AND status NOT IN (:status_ex) ORDER BY 1 DESC', '* FROM', $params_sd),true);
 
                                 $response = [
                                     'status' => 'true',
                                     'fullname' => $adminData['full_name'] ?? '',
                                     'email'    => $adminData['email'] ?? '',
+                                    'review_count' => 0,
+                                    'review' => [],
                                     'stored_count'   => 0,
                                     'used_count' => 0,
                                     'error_count'    => 0,
@@ -9740,6 +9750,10 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                         $item = [
                                             'id'        => $row['id'],
                                             'sender'    => $row['sender'],
+                                            'transaction_id' => $row['trx_id'] ?? '',
+                                            'amount' => $row['amount'] ?? '',
+                                            'currency' => $row['currency'] ?? '',
+                                            'record_status' => $row['status'],
                                             'message'   => $row['message'],
                                             'reason'   => $row['reason'],
                                             'simslot'   => $row['simslot'],
@@ -9748,8 +9762,11 @@ aa021689e729dc2302b47e9bdc7d1a9f8b72f95f01530da35bf3b848b188d5b1
                                         ];
 
                                         switch ($row['status']) {
-                                            case 'approved':
                                             case 'awaiting-review':
+                                                $response['review'][] = $item;
+                                                $response['review_count']++;
+                                                break;
+                                            case 'approved':
                                                 $response['stored'][] = $item;
                                                 $response['stored_count']++;
                                                 break;
