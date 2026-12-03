@@ -17,14 +17,47 @@
     .table-responsive table tbody tr{
         height: 66px;
     }
-.sms-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.sms-summary .card{padding:20px;border-radius:16px}.sms-summary strong{font-size:28px;display:block}.sms-message{min-width:260px;max-width:360px;white-space:normal;overflow-wrap:anywhere}.sms-message summary{cursor:pointer;line-height:1.6}.sms-message p{white-space:pre-wrap;margin-top:10px}.sms-status{display:inline-block;padding:6px 12px;border-radius:24px;border:1px solid currentColor;font-size:12px;font-weight:600}.sms-status-approved{color:#147c59}.sms-status-used{color:#6858db}.sms-status-error,.sms-status-awaiting-review{color:#a96912}@media(max-width:640px){.sms-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sms-summary .card{padding:14px}}[data-bs-theme="dark"] .sms-status-approved{color:#66dbb0}[data-bs-theme="dark"] .sms-status-used{color:#b8a8ff}[data-bs-theme="dark"] .sms-status-error,[data-bs-theme="dark"] .sms-status-awaiting-review{color:#ffd180}</style>
+.sms-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:20px}.sms-summary .card{padding:20px;border-radius:16px}.sms-summary strong{font-size:28px;display:block}.sms-message{min-width:260px;max-width:360px;white-space:normal;overflow-wrap:anywhere}.sms-message summary{cursor:pointer;line-height:1.6}.sms-message p{white-space:pre-wrap;margin-top:10px}.sms-status{display:inline-block;padding:6px 12px;border-radius:24px;border:1px solid currentColor;font-size:12px;font-weight:600}.sms-status-approved{color:#147c59}.sms-status-used{color:#6858db}.sms-status-error,.sms-status-awaiting-review{color:#a96912}@media(max-width:640px){.sms-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.sms-summary .card{padding:14px}}[data-bs-theme="dark"] .sms-status-approved{color:#66dbb0}[data-bs-theme="dark"] .sms-status-used{color:#b8a8ff}[data-bs-theme="dark"] .sms-status-error,[data-bs-theme="dark"] .sms-status-awaiting-review{color:#ffd180}/* Allow the main flex item to shrink; keep wide records inside their own scroller. */
+.page-wrapper{min-width:0;max-width:100%}
+.sms-log-page,.sms-log-page .container-xl,.sms-log-page .row,.sms-log-page .col-12,.sms-log-page .card{min-width:0}
+.sms-log-page .card{max-width:100%}
+.sms-log-page .table-responsive{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.sms-log-page .datatable{font-size:13px}
+.sms-log-page .datatable th{font-size:11px;letter-spacing:.035em;padding:14px 12px}
+.sms-log-page .datatable td{padding:14px 12px}
+.sms-log-page .sms-message{min-width:220px;width:260px;max-width:280px}
+.sms-message summary{font-size:13px;color:var(--tblr-body-color);line-height:1.5}
+.sms-message details[open]{padding:12px;background:var(--tblr-bg-surface-secondary,#f6f7fb);border-radius:10px}
+.sms-message p{font-size:13px;line-height:1.65}
+.sms-summary{gap:12px;margin-bottom:16px}
+.sms-summary .card{padding:16px 20px;border-radius:14px;border-top:3px solid #7c69ee}
+.sms-summary .card:first-child{border-top-color:#20b486}
+.sms-summary .card:last-child{border-top-color:#e59b34}
+.sms-summary strong{font-size:30px;line-height:1.25;margin-top:6px;font-variant-numeric:tabular-nums}
+.sms-summary .text-secondary{font-size:13px}
+.sms-log-page .sms-help{font-size:13px;line-height:1.5;padding:12px 16px;margin-bottom:16px}
+.sms-log-page #statusTabs{flex-wrap:wrap;gap:4px!important}
+.sms-log-page #statusTabs .nav-link{padding:9px 14px;border-radius:9px}
+.sms-log-page .sms-tabs{justify-content:flex-start!important}
+.sms-log-page .sms-tabs>div{max-width:100%}
+.sms-log-page .card-footer{padding:14px 20px}
+@media(max-width:767px){
+.sms-log-page .container-xl{padding-left:16px;padding-right:16px}
+.sms-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sms-summary .card{padding:12px}.sms-summary strong{font-size:25px}
+.sms-log-page #statusTabs .nav-link{padding:8px 10px;font-size:12px}
+.sms-log-page .card-body .row{--tblr-gutter-y:12px}
+.sms-log-page .search_input{max-width:100%;width:180px}
+.sms-log-page .card-footer .col-auto{max-width:100%;overflow-x:auto}
+}
+</style>
 
 <div class="page-header d-print-none" aria-label="Page header">
     <div class="container-xl">
         <div class="row g-2 align-items-center">
             <div class="col">
             <!-- Page pre-title -->
-                <div class="page-pretitle">SMS Log History</div>
+                <div class="page-pretitle">MFS Automation</div>
                 <h2 class="page-title">SMS Log History</h2>
             </div>
 
@@ -49,11 +82,11 @@
     </div>
 </div>
 
-<div class="page-body">
-<div class="container-xl"><div class="sms-summary" aria-live="polite"><div class="card"><span class="text-secondary">Available</span><strong id="sms-count-approved">—</strong></div><div class="card"><span class="text-secondary">Used</span><strong id="sms-count-used">—</strong></div><div class="card"><span class="text-secondary">Awaiting review</span><strong id="sms-count-awaiting-review">—</strong></div><div class="card"><span class="text-secondary">Unparsed / Error</span><strong id="sms-count-error">—</strong></div></div><div class="alert alert-info">Available means the SMS is approved for verification. Used means the record has been consumed; it is not a separate payment confirmation. Open a message to read its full text.</div></div>
+<div class="page-body sms-log-page">
+<div class="container-xl"><div class="sms-summary" aria-live="polite"><div class="card"><span class="text-secondary">Available</span><strong id="sms-count-approved">—</strong></div><div class="card"><span class="text-secondary">Used</span><strong id="sms-count-used">—</strong></div><div class="card"><span class="text-secondary">Awaiting review</span><strong id="sms-count-awaiting-review">—</strong></div><div class="card"><span class="text-secondary">Unparsed / Error</span><strong id="sms-count-error">—</strong></div></div><div class="alert alert-info sms-help">Available: ready for verification · Used: consumed SMS record, not payment confirmation. Expand a message to see details.</div></div>
     <div class="container-xl">
         <div class="row row-deck row-cards">
-            <div class="col-12 mb-2 d-flex justify-content-center">
+            <div class="col-12 mb-2 d-flex justify-content-center sms-tabs">
                 <div>
                     <div class="card p-2">
                         <ul class="nav nav-pills gap-2" role="tablist" id="statusTabs" style="font-weight: 500; font-size: .875rem;">
@@ -151,7 +184,7 @@
                     <table class="table table-selectable card-table table-vcenter text-nowrap datatable">
                       <thead>
                         <tr>
-                            <th class="w-1"><input class="form-check-input m-0 align-middle select-all" type="checkbox" aria-label="Select all invoices"></th>
+                            <th class="w-1"><input class="form-check-input m-0 align-middle select-all" type="checkbox" aria-label="Select all SMS records"></th>
                             <th>Device Name</th>
                             <th>Payment Method</th>
                             <th>Type</th>
@@ -672,7 +705,7 @@
 
         let html = '';
 
-        $(".table-data-list").html('<tr><td colspan="9" class="text-center text-muted"><div class="spinner-border text-primary" style="margin: 50px;">  <span class="visually-hidden">Loading...</span></div></td></tr>');
+        $(".table-data-list").html('<tr><td colspan="11" class="text-center text-muted"><div class="spinner-border text-primary" style="margin: 50px;">  <span class="visually-hidden">Loading...</span></div></td></tr>');
 
         $.ajax({
             type: 'POST',
@@ -714,7 +747,7 @@
 
                         html += `
                             <tr data-id="${escapeHtml(item.id)}">
-                                <td><input class="form-check-input m-0 align-middle table-selectable-check rowCheckbox" type="checkbox" aria-label="Select invoice"></td>
+                                <td><input class="form-check-input m-0 align-middle table-selectable-check rowCheckbox" type="checkbox" aria-label="Select SMS record"></td>
                                 <td ${redirectEdit}>${escapeHtml(item.device)}</td>
                                 <td ${redirectEdit}>${escapeHtml(item.payment_method)}</td>
                                 <td ${redirectEdit}>${escapeHtml(item.type)}</td>
@@ -745,7 +778,7 @@
 
                     $(".table-data-list-pagination").html(res.pagination);
                 } else {
-                    html = `<td colspan="9" class="text-center text-muted"> <div style="margin: 50px;"> <center> <svg xmlns="http://www.w3.org/2000/svg" style=" width: 40px; height: 40px; " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-mood-cry"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 10l.01 0" /><path d="M15 10l.01 0" /><path d="M9.5 15.25a3.5 3.5 0 0 1 5 0" /><path d="M17.566 17.606a2 2 0 1 0 2.897 .03l-1.463 -1.636l-1.434 1.606z" /><path d="M20.865 13.517a8.937 8.937 0 0 0 .135 -1.517a9 9 0 1 0 -9 9c.69 0 1.36 -.076 2 -.222" /></svg> <p style=" font-weight: 600; font-size: 16px; margin-top: 7px; margin-bottom: 3px; ">`+res.title+`</p> <p style=" margin: 0; ">`+res.message+`</p> </center> </div> </td>`;
+                    html = `<td colspan="11" class="text-center text-muted"> <div style="margin: 50px;"> <center> <svg xmlns="http://www.w3.org/2000/svg" style=" width: 40px; height: 40px; " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon icon-tabler icons-tabler-outline icon-tabler-mood-cry"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M9 10l.01 0" /><path d="M15 10l.01 0" /><path d="M9.5 15.25a3.5 3.5 0 0 1 5 0" /><path d="M17.566 17.606a2 2 0 1 0 2.897 .03l-1.463 -1.636l-1.434 1.606z" /><path d="M20.865 13.517a8.937 8.937 0 0 0 .135 -1.517a9 9 0 1 0 -9 9c.69 0 1.36 -.076 2 -.222" /></svg> <p style=" font-weight: 600; font-size: 16px; margin-top: 7px; margin-bottom: 3px; ">`+res.title+`</p> <p style=" margin: 0; ">`+res.message+`</p> </center> </div> </td>`;
                     $(".table-data-list").html(html);
                     document.querySelector(".table-data-list-entries").innerHTML = 'Showing <strong>0 to 0</strong> of <strong>0 entries</strong>';
 
