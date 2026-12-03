@@ -1,19 +1,22 @@
 # PipraPay প্রকল্প নোট
 
-মূল backend D:/it/PipraPay-abcsoft। Android source D:/it/PipraPay-V3-App।
+মূল backend: D:/it/PipraPay-abcsoft। Android: D:/it/PipraPay-V3-App। Live: /home/fridaydizital.com/billing.fridaydizital.com; URL https://billing.fridaydizital.com।
 
-১ ডিসেম্বর ২০২৬ — pp-functions.php-এ SMS evidence lock, TrxID lock ও database transaction দিয়ে personal payment approval, session completion এবং SMS consumption একসঙ্গে হয়। Webhook একই transaction-এ webhook_log-এ সংরক্ষিত হয়। index.php-এর বিদ্যমান cron pp_deliver_pending_webhooks চালায়। ব্যর্থ delivery retry হয়, নির্ধারিত attempt শেষ হলে canceled log পর্যালোচনা করতে হবে।
+## গুরুত্বপূর্ণ ফাইল ও flow
+pp-functions.php: SMS evidence/TrxID locking, database transaction, payment completion এবং webhook outbox। pp-adapter.php: SMS receipt acknowledgement। Personal gateway class: paired device/SIM mapping; mapping না থাকলে auto matching বন্ধ। index.php cron: pending webhook retry। Android PipraPayApi, SmsReceipts ও PrefManager: persist queue, কেবল acknowledged SMS ID সরানো।
 
-pp-adapter.php SMS সংরক্ষণ সফল হলে receipt দেয়। SMS-এর timestamp সংরক্ষণ করে। Personal gateway settings-এ sms_device_id ও sms_sim_slot যোগ হয়েছে। সঠিক paired device ও SIM 1/2 প্রতিটি personal gateway-তে সেট করতে হবে। Mapping না থাকলে স্বয়ংক্রিয় matching বন্ধ থাকে।
+## ৩ ডিসেম্বর ২০২৬ — GitHub automation
+Backend .github/workflows/deploy.yml: main-এ code push → isolated deploy/recovery test → PHP lint → restricted SSH deploy → public deployed SHA যাচাই। শুধু Markdown/tests পরিবর্তনে deploy চলে না; Actions থেকে manual run করা যায়। deploy/server-deploy.py server-এ /usr/local/sbin/piprapay-deploy হিসেবে root-owned installed। /opt/piprapay-deploy/deployed authoritative revision; একই স্থানে backups ও deployment lock। Existing live file পুরোনো revision-এর সঙ্গে না মিললে overwrite বন্ধ; health failure-এ পরিবর্তিত ফাইল rollback। Config, media, database ও installer-এর আলাদা live edit অক্ষত। Server helper পরিবর্তন হলে reviewed script আলাদাভাবে আপডেট করতে হবে। Migration স্বয়ংক্রিয় চলে না।
 
-Android PipraPayApi ও SmsReceipts প্রতিটি SMS-এর acknowledgement যাচাই করে। PrefManager পাঠানোর আগে queue স্থায়ীভাবে সংরক্ষণ করে এবং শুধু স্বীকৃত ID সরায়। Worker/service/UI পুরো queue স্বয়ংক্রিয়ভাবে মুছে ফেলে না।
+Android .github/workflows/android.yml: main-এ app/build পরিবর্তন → unit tests → signed release APK → apksigner verification → GitHub Release ও SHA256SUMS। Version 3.1.<run number>, versionCode run number + 100। AppUpdater.java নিজের GitHub repo-র latest stable release চেক করে; MainActivity খোলায় update popup, Settings-এ manual check। নতুন APK Android installer দিয়ে ব্যবহারকারীর অনুমতিতে install হবে; নীরবে/background-এ install নয়। বর্তমান release v3.1.2।
 
-পরীক্ষা — isolated MariaDB sandbox-এ ৪২/৪২ approval ও webhook assertion, ১১২/১১২ API/security assertion। SMS parser → completed payment → mock merchant order Paid, HTTP 503 retry, duplicate SMS/webhook ও webhook storage failure rollback পরীক্ষা হয়েছে। Gradle assembleDebug এবং ৩/৩ SmsReceipts unit test পাস। APK signature verify পাস। APK PipraPay-V3-App/PipraPay-auto-approve-sandbox.apk, debug certificate দিয়ে signed।
+Signing ও deploy credentials GitHub Actions Secrets-এ; local signing backup C:/Users/Ahmad/.codex/piprapay-signing, repository-র বাইরে। Secret values নোট/Git-এ রাখবেন না। প্রথম production certificate পুরোনো debug APK-এর সঙ্গে মেলে না; এমন APK-এর ওপর সরাসরি update সম্ভব নয়, uninstall করলে pairing/settings হারাতে পারে। ভবিষ্যৎ release একই signing key ব্যবহার করবে।
 
-Build — JDK 17 ও Android platform 34/build-tools 35 দিয়ে gradlew.bat :app:assembleDebug :app:testDebugUnitTest। এই কম্পিউটারে ANDROID_HOME বর্তমানে ব্যবহারকারীর Temp/pipra-android-sdk। SDK সরালে path আপডেট করতে হবে।
+## পরীক্ষার প্রমাণ
+Backend Actions run 47056604871 সফল: isolated temporary repository-তে deploy, live-edit conflict rejection ও failed-health rollback পরীক্ষা; PHP lint ও বাস্তব SSH deploy সফল। Public deployment-version.json-এ 42d1dbf07321307f9d60b0238d32ff555d12aba7 মিলেছে। Live installer SHA256 অপরিবর্তিত। এই task-এ business PHP পরিবর্তন হয়নি; live deploy revision marker যাচাই হয়েছে।
+Android Actions run 47056510435 সফল: testDebugUnitTest, assembleRelease ও APK signature check। Version comparison test পুরোনো/সমান/নতুন/invalid version যাচাই করে। প্রকাশিত v3.1.2 APK download hash 455c3e0cbac04fdc2b11388036b73de25edbc43439d9d115eab4657adc5ea52a release checksum-এর সঙ্গে মিলেছে।
+আগের sandbox: ৪২ approval/webhook assertion, ১১২ API/security assertion ও ৩ SMS receipt unit test পাস হয়েছিল; এই task-এ payment tests পুনরায় চালানো হয়নি। বাস্তব টাকা বা customer SMS ব্যবহার হয়নি।
 
-প্রকাশের আগে backend backup নিয়ে সংশ্লিষ্ট PHP ও gateway class পরিবর্তন আপলোড, device/SIM mapping সেট এবং বিদ্যমান সুরক্ষিত cron নিয়মিত চলা নিশ্চিত করতে হবে। APK production update-এর জন্য বিদ্যমান signing certificate প্রয়োজন। কোড GitHub-এ প্রকাশের জন্য প্রস্তুত। Live server-এ deploy হয়নি। বাস্তব ফোনে SMS receive/reconnect, বাস্তব merchant HTTP webhook এবং concurrent process stress পরীক্ষা বাকি। ADB-তে কোনো ফোন পাওয়া যায়নি। কোনো বাস্তব টাকা ব্যবহার হয়নি।
-
-পরবর্তী PipraPay কাজ শেষে প্রাসঙ্গিক পরীক্ষা করে কোড commit ও GitHub-এ push করতে ব্যবহারকারীর স্থায়ী অনুমতি আছে। PROJECT_NOTES.md আলাদা commit হবে। Secret/config ও build cache stage করা যাবে না।
-
-১ ডিসেম্বর ২০২৬ — billing.fridaydizital.com-এ ১৪টি backend PHP ফাইল প্রকাশ হয়েছে। মূল live path /home/fridaydizital.com/billing.fridaydizital.com। পূর্বের ফাইল backup /root/piprapay-backups/20261201-autoapprove/backend-before.tar.gz। পূর্বের source baseline মিলেছে, php -n -l-এ ১৪ ফাইল পাস, তিনটি মূল ফাইলের SHA256 লোকালের সঙ্গে মিলেছে, homepage HTTP 200। Default CLI php lint-এ signal 11 হয়েছে, -n lint সফল। Live DB-তে device, personal gateway ও webhook record শূন্য। বাস্তব auto approval চালাতে paired device এবং gateway/SIM mapping দরকার। Live payment চালানো হয়নি।
+## বাকি যাচাই ও পদ্ধতি
+বর্তমানে C:/adb/adb.exe devices খালি; Windows-এ Android USB device দেখা যায়নি। তাই ফোনে update popup/download/install যাচাই বাকি। Local Temp SDK আগের path-এ এখন নেই; GitHub runner SDK দিয়ে build সফল। Production auto approval-এ paired device, gateway/SIM mapping ও সুরক্ষিত cron schedule নিশ্চিত করতে হবে; এগুলো CI setup-এর অংশ হিসেবে পরিবর্তন হয়নি। বাস্তব merchant webhook ও concurrent payment stress test বাকি।
+পরবর্তী পরিবর্তন: নোট পড়ে কোড যাচাই → test → code commit/push → Actions ফল ও live revision যাচাই। PROJECT_NOTES.md আলাদা commit। .env, pp-config.php, local.properties, signing material বা build cache stage করবেন না। ব্যবহারকারী প্রাসঙ্গিক code commit/push করার স্থায়ী অনুমতি দিয়েছেন।
