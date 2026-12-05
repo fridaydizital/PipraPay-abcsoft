@@ -30,3 +30,5 @@ Android work/sms-monitor-ui branch-এর 137721f commit: SMS monitor header/cou
 
 
 ৫ ডিসেম্বর ২০২৬ — SMS Log: আগের table-only scroll যথেষ্ট ছিল না। sms-data.php-তে ১১ কলামের পরিবর্তে labelled wrapping record cards (desktop চার, ছোট screen দুই কলাম), full-width message ও বিদ্যমান selection/actions রাখা হয়েছে। .page width সীমাবদ্ধ; payment/API logic অপরিবর্তিত। Commit 3f25147 live; Actions 47480803081 lint/deploy সফল, public SHA মিলেছে। Browser/device visual পরীক্ষা করা হয়নি; পরবর্তী যাচাইয়ে page overflow ও dropdown ব্যবহার পরীক্ষা করতে হবে। APK build/release হয়নি।
+
+৫ ডিসেম্বর — horizontal blank space-এর প্রকৃত কারণ browser DOM measurement-এ শনাক্ত: 48টি pagination button nowrap থাকায় viewport 1600px হলেও document 2139px। sms-data.php-তে pagination flex-wrap ও parent min/max-width ঠিক করা হয়েছে। Commit 8c2742f live; Actions 47481331251 সফল এবং deployment marker মিলেছে। Fix-এর পরে browser measurement করা হয়নি। ব্যবহারকারীর সর্বশেষ নির্দেশ: শুধু Terminal দিয়ে কাজ করতে হবে, browser/computer UI control ব্যবহার করা যাবে না।
