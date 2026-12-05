@@ -51,6 +51,36 @@
 .sms-log-page .search_input{max-width:100%;width:180px}
 .sms-log-page .card-footer .col-auto{max-width:100%;overflow-x:auto}
 }
+/* SMS records wrap into labelled cards instead of an eleven-column wide table. */
+.page{min-width:0;width:100%;max-width:100%}
+.sms-log-page .table-responsive{overflow:visible}
+.sms-log-page .datatable{display:block;width:100%;white-space:normal!important}
+.sms-log-page .datatable thead{display:block}
+.sms-log-page .datatable thead tr{display:flex;height:auto;padding:12px 16px}
+.sms-log-page .datatable thead th{display:none}
+.sms-log-page .datatable thead th:first-child{display:block;width:auto!important}
+.sms-log-page .datatable thead th:first-child:after{content:' Select all SMS records';font-weight:500;margin-left:8px}
+.sms-log-page .datatable tbody{display:grid;gap:12px;padding:12px}
+.sms-log-page .datatable tbody tr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;height:auto;padding:16px;border:1px solid var(--tblr-border-color,#e5e7eb);border-radius:12px;background:var(--tblr-bg-surface,#fff)}
+.sms-log-page .datatable tbody td{display:block;min-width:0;width:auto!important;max-width:none;padding:0;border:0;white-space:normal!important;overflow-wrap:anywhere;box-shadow:none}
+.sms-log-page .datatable tbody td:before{display:block;color:var(--tblr-secondary,#667085);font-size:11px;margin-bottom:5px;font-weight:600}
+.sms-log-page .datatable tbody td:nth-child(2):before{content:'Device'}
+.sms-log-page .datatable tbody td:nth-child(3):before{content:'Provider'}
+.sms-log-page .datatable tbody td:nth-child(4):before{content:'Type'}
+.sms-log-page .datatable tbody td:nth-child(5):before{content:'Sender'}
+.sms-log-page .datatable tbody td:nth-child(6):before{content:'Transaction ID'}
+.sms-log-page .datatable tbody td:nth-child(7):before{content:'Amount'}
+.sms-log-page .datatable tbody td:nth-child(9):before{content:'Received'}
+.sms-log-page .datatable tbody td:first-child{grid-column:1/-1}
+.sms-log-page .datatable tbody td.sms-message{grid-column:1/-1;grid-row:5;min-width:0;max-width:100%;padding:12px;background:var(--tblr-bg-surface-secondary,#f6f7fb);border-radius:8px}
+.sms-log-page .datatable tbody td:last-child{grid-column:4;text-align:right}
+.sms-log-page .datatable tbody td[colspan]{grid-column:1/-1}
+.sms-log-page .datatable .dropdown-menu{max-width:min(260px,80vw)}
+@media(max-width:1100px){
+.sms-log-page .datatable tbody tr{grid-template-columns:repeat(2,minmax(0,1fr))}
+.sms-log-page .datatable tbody td.sms-message{grid-row:auto}
+.sms-log-page .datatable tbody td:last-child{grid-column:2}
+}
 </style>
 
 <div class="page-header d-print-none" aria-label="Page header">
