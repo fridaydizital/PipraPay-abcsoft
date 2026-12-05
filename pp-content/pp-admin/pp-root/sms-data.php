@@ -81,6 +81,9 @@
 .sms-log-page .datatable tbody td.sms-message{grid-row:auto}
 .sms-log-page .datatable tbody td:last-child{grid-column:2}
 }
+.sms-log-page .table-data-list-pagination{min-width:0;max-width:100%;overflow:visible!important}
+.sms-log-page .table-data-list-pagination .pagination{flex-wrap:wrap;justify-content:flex-end;gap:4px;max-width:100%}
+.sms-log-page .card-footer .row{min-width:0}
 </style>
 
 <div class="page-header d-print-none" aria-label="Page header">
